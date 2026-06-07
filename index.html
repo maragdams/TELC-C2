@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>C2 Deutsch Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1612;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --gold: #c8963e;
+    --gold-light: #e8bc6a;
+    --red: #b83232;
+    --green: #2d6a4f;
+    --muted: #7a7060;
+    --border: #d4c9b0;
+    --shadow: rgba(26,22,18,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 16px 16px 12px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .logo { font-family: 'Playfair Display', serif; font-size: 20px; letter-spacing: 0.02em; }
+  .logo span { color: var(--gold); }
+  .badge { background: var(--gold); color: var(--ink); font-size: 10px; font-weight: 500; padding: 3px 8px; border-radius: 2px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* Model selector */
+  .model-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .model-btn {
+    flex: 1; padding: 7px 6px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid transparent; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif; text-align: center; letter-spacing: 0.02em;
+    background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.45);
+  }
+  .model-btn.active-llama { background: rgba(107,79,187,0.25); border-color: #9b79f0; color: #c9b8f8; }
+  .model-btn.active-deepseek { background: rgba(26,111,175,0.25); border-color: #5aabea; color: #9dd0f8; }
+
+  /* API key bar */
+  .api-bar { display: flex; gap: 6px; align-items: center; }
+  .api-bar input {
+    flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    color: var(--paper); padding: 8px 10px; border-radius: 6px; font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .api-bar input::placeholder { color: rgba(255,255,255,0.3); }
+  .api-bar input:focus { outline: none; border-color: var(--gold); }
+  .btn-save { background: var(--gold); color: var(--ink); border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .api-status { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 4px; }
+  .api-status.ok { color: #6fcf97; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; overflow-x: auto; gap: 0;
+    background: var(--cream); border-bottom: 1px solid var(--border);
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; padding: 12px 16px; font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    white-space: nowrap; transition: all 0.2s; user-select: none;
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--gold); }
+  .tab-icon { margin-right: 4px; }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding: 18px; max-width: 680px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: white; border-radius: 10px; padding: 16px;
+    border: 1px solid var(--border); margin-bottom: 14px;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif; font-size: 16px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── FORM ELEMENTS ── */
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 5px; font-weight: 500; }
+  select, textarea, input[type="text"] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 7px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    color: var(--ink); background: var(--paper); transition: border 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7060' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select:focus, textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--gold); }
+  textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:active { background: #333; }
+  .btn-gold { background: var(--gold); color: var(--ink); }
+  .btn-gold:active { background: var(--gold-light); }
+  .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+  /* ── RESPONSE BOX ── */
+  .response-box {
+    background: var(--cream); border-radius: 8px; padding: 16px;
+    border-left: 3px solid var(--gold); margin-top: 14px;
+    font-size: 14px; line-height: 1.75; white-space: pre-wrap;
+    min-height: 60px; display: none;
+  }
+  .response-box.visible { display: block; }
+  .response-box.error { border-left-color: var(--red); background: #fff5f5; color: var(--red); }
+
+  /* Loading dots */
+  .loading { display: inline-flex; gap: 4px; align-items: center; padding: 8px 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: bounce 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:scale(0.7);opacity:0.5} 40%{transform:scale(1);opacity:1} }
+
+  /* ── SCORE ── */
+  .score-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .score-chip { padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; background: var(--cream); border: 1px solid var(--border); }
+  .score-chip.pass { background: #e8f5ee; color: var(--green); border-color: #a8d5b8; }
+  .score-chip.fail { background: #fde8e8; color: var(--red); border-color: #f0b0b0; }
+
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+
+  /* ── GRAMMAR QUIZ ── */
+  .gram-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .gram-btn {
+    padding: 10px; background: var(--paper); border: 1px solid var(--border);
+    border-radius: 7px; font-size: 13px; cursor: pointer; text-align: center;
+    font-family: 'DM Sans', sans-serif; color: var(--ink); transition: all 0.15s;
+  }
+  .gram-btn:active { background: var(--cream); }
+  .gram-btn.correct { background: #e8f5ee; border-color: #a8d5b8; color: var(--green); }
+  .gram-btn.wrong { background: #fde8e8; border-color: #f0b0b0; color: var(--red); }
+
+  /* ── WORTSCHATZ ── */
+  .wort-card {
+    background: white; border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; text-align: center; margin-bottom: 12px;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .wort-de { font-family: 'Playfair Display', serif; font-size: 24px; margin-bottom: 6px; }
+  .wort-hint { font-size: 13px; color: var(--muted); }
+  .wort-answer { margin-top: 12px; display: none; }
+  .wort-answer.show { display: block; }
+  .wort-context { font-size: 13px; line-height: 1.6; color: var(--ink); background: var(--cream); border-radius: 6px; padding: 10px; margin-top: 8px; }
+
+  /* ── PROGRESS ── */
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.4s ease; }
+
+  /* ── SPRECHEN ── */
+  .topic-box {
+    background: linear-gradient(135deg, var(--ink) 0%, #2d2820 100%);
+    color: var(--paper); border-radius: 10px; padding: 20px; margin-bottom: 14px;
+  }
+  .topic-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  .topic-text { font-family: 'Playfair Display', serif; font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
+
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">C2 <span>Deutsch</span> Trainer</div>
+    <div class="badge">TELC · DaF</div>
+  </div>
+
+  <!-- KI-Modell wählen -->
+  <div class="model-row">
+    <button class="model-btn" id="btn-llama" onclick="selectModel('llama')">🦙 Llama 3.3 70B</button>
+    <button class="model-btn" id="btn-deepseek" onclick="selectModel('deepseek')">🔵 DeepSeek-R1</button>
+  </div>
+
+  <!-- GitHub Models API Key -->
+  <div class="api-bar">
+    <input type="password" id="apiKeyInput" placeholder="GitHub Models API-Key (ghp_…)" autocomplete="off" spellcheck="false">
+    <button class="btn-save" onclick="saveKey()">Speichern</button>
+  </div>
+  <div class="api-status" id="apiStatus">Kein API-Key gespeichert</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('lesen',event)"><span class="tab-icon">📖</span>Lesen</div>
+  <div class="tab" onclick="switchTab('hoeren',event)"><span class="tab-icon">🎧</span>Hören</div>
+  <div class="tab" onclick="switchTab('schreiben',event)"><span class="tab-icon">✍️</span>Schreiben</div>
+  <div class="tab" onclick="switchTab('sprechen',event)"><span class="tab-icon">🗣️</span>Sprechen</div>
+  <div class="tab" onclick="switchTab('grammatik',event)"><span class="tab-icon">🔤</span>Grammatik</div>
+  <div class="tab" onclick="switchTab('wortschatz',event)"><span class="tab-icon">📚</span>Wortschatz</div>
+</div>
+
+<!-- ═══════════ LESEN ═══════════ -->
+<div class="panel active" id="panel-lesen">
+  <div class="card">
+    <div class="card-title">📖 Leseverstehen – C2-Niveau</div>
+    <label>Textsorte</label>
+    <select id="lesen-type">
+      <option value="Zeitungsartikel">Zeitungsartikel (FAZ/SZ-Stil)</option>
+      <option value="wissenschaftlicher Artikel">Wissenschaftlicher Artikel</option>
+      <option value="Essay">Feuilleton / Essay</option>
+      <option value="Literaturpassage">Literaturpassage</option>
+      <option value="Gesetzestext">Gesetzestext / Offizieller Text</option>
+    </select>
+    <div class="mt8">
+      <label>Thema (optional)</label>
+      <input type="text" id="lesen-topic" placeholder="z.B. Klimawandel, Digitalisierung…">
+    </div>
+    <button class="btn btn-primary mt12" onclick="generateLesetext()">📝 Text + Aufgaben generieren</button>
+  </div>
+  <div id="lesen-result"></div>
+  <div class="card" id="lesen-answer-card" style="display:none">
+    <div class="card-title">✅ Meine Antworten korrigieren</div>
+    <textarea id="lesen-answers" placeholder="Schreib deine Antworten hier…"></textarea>
+    <button class="btn btn-gold mt12" onclick="correctLesen()">Antworten bewerten</button>
+    <div class="response-box" id="lesen-correction"></div>
+  </div>
+</div>
+
+<!-- ═══════════ HÖREN ═══════════ -->
+<div class="panel" id="panel-hoeren">
+  <div class="card">
+    <div class="card-title">🎧 Hörverstehen – Transkript-Übung</div>
+    <p class="hint">Die KI generiert ein realistisches Transkript einer C2-Hörsituation + Aufgaben.</p>
+    <div class="mt8">
+      <label>Format</label>
+      <select id="hoer-type">
+        <option value="Radio-Feature">Radio-Feature (Kultur/Gesellschaft)</option>
+        <option value="Vortrag / Vorlesung">Vortrag / Vorlesung</option>
+        <option value="Diskussionsrunde">Diskussionsrunde (2–3 Personen)</option>
+        <option value="Interview">Experteninterview</option>
+        <option value="Nachrichtensendung">Nachrichtensendung</option>
+      </select>
+    </div>
+    <div class="mt8">
+      <label>Thema (optional)</label>
+      <input type="text" id="hoer-topic" placeholder="z.B. Migration, Quantencomputer…">
+    </div>
+    <button class="btn btn-primary mt12" onclick="generateHoertext()">🎙️ Transkript + Aufgaben generieren</button>
+  </div>
+  <div id="hoer-result"></div>
+  <div class="card" id="hoer-answer-card" style="display:none">
+    <div class="card-title">✅ Antworten bewerten lassen</div>
+    <textarea id="hoer-answers" placeholder="Deine Antworten hier…"></textarea>
+    <button class="btn btn-gold mt12" onclick="correctHoeren()">Bewerten</button>
+    <div class="response-box" id="hoer-correction"></div>
+  </div>
+</div>
+
+<!-- ═══════════ SCHREIBEN ═══════════ -->
+<div class="panel" id="panel-schreiben">
+  <div class="card">
+    <div class="card-title">✍️ Schreiben – Aufgabe generieren</div>
+    <label>Textformat</label>
+    <select id="schreib-type">
+      <option value="Erörterung">Erörterung (argumentativ)</option>
+      <option value="Essay">Essay (persönliche Stellungnahme)</option>
+      <option value="Kommentar">Kommentar (journalistisch)</option>
+      <option value="Zusammenfassung">Zusammenfassung eines Textes</option>
+      <option value="Brief/E-Mail">Formeller Brief / E-Mail</option>
+      <option value="Analyse">Textanalyse / Interpretation</option>
+    </select>
+    <div class="mt8">
+      <label>Thema (optional)</label>
+      <input type="text" id="schreib-topic" placeholder="z.B. Grenzen der Meinungsfreiheit…">
+    </div>
+    <button class="btn btn-primary mt12" onclick="generateSchreibaufgabe()">📋 Aufgabe generieren</button>
+    <div class="response-box" id="schreib-aufgabe"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🔍 Meinen Text korrigieren & bewerten</div>
+    <label>Aufgabenstellung (optional)</label>
+    <textarea id="schreib-task" placeholder="Aufgabe hier einfügen (optional)…" style="min-height:60px"></textarea>
+    <div class="mt8">
+      <label>Dein Text</label>
+      <textarea id="schreib-text" placeholder="Schreib deinen Text hier (mindestens 200 Wörter empfohlen)…"></textarea>
+    </div>
+    <button class="btn btn-gold mt12" onclick="correctSchreiben()">✏️ Korrigieren & C2-Feedback</button>
+    <div class="response-box" id="schreib-correction"></div>
+  </div>
+</div>
+
+<!-- ═══════════ SPRECHEN ═══════════ -->
+<div class="panel" id="panel-sprechen">
+  <div class="card">
+    <div class="card-title">🗣️ Mündliche Prüfung vorbereiten</div>
+    <label>Aufgabentyp</label>
+    <select id="sprech-type">
+      <option value="Monolog: freier Vortrag">Monolog: freier Vortrag (3–5 Min.)</option>
+      <option value="Diskussion: Pro & Kontra">Diskussion: Pro & Kontra</option>
+      <option value="Bildbeschreibung und -analyse">Bildbeschreibung und Analyse</option>
+      <option value="Problemlösung: Vorschläge entwickeln">Problemlösung: Vorschläge entwickeln</option>
+      <option value="Verhandlung / Rollenspiel">Verhandlung / Rollenspiel</option>
+    </select>
+    <div class="mt8">
+      <label>Thema (optional)</label>
+      <input type="text" id="sprech-topic" placeholder="z.B. Urbanisierung, KI im Alltag…">
+    </div>
+    <button class="btn btn-primary mt12" onclick="generateSprechaufgabe()">🎤 Thema + Leitfragen generieren</button>
+  </div>
+  <div id="sprech-topic-box" style="display:none" class="topic-box">
+    <div class="topic-label">Prüfungsthema</div>
+    <div class="topic-text" id="sprech-topic-text"></div>
+  </div>
+  <div class="card" id="sprech-feedback-card" style="display:none">
+    <div class="card-title">💬 Stichpunkte bewerten lassen</div>
+    <label>Was würdest du sagen? (Stichpunkte oder ganzer Text)</label>
+    <textarea id="sprech-text" placeholder="Deine Kernpunkte / Argumentation…"></textarea>
+    <button class="btn btn-gold mt12" onclick="feedbackSprechen()">Sprachliches Feedback erhalten</button>
+    <div class="response-box" id="sprech-feedback"></div>
+  </div>
+</div>
+
+<!-- ═══════════ GRAMMATIK ═══════════ -->
+<div class="panel" id="panel-grammatik">
+  <div class="card">
+    <div class="card-title">🔤 Grammatikübung C2</div>
+    <label>Schwerpunkt</label>
+    <select id="gram-type">
+      <option value="Konjunktiv II (komplex)">Konjunktiv II (komplex)</option>
+      <option value="Passivkonstruktionen">Passivkonstruktionen</option>
+      <option value="Partizipialkonstruktionen">Partizipialkonstruktionen</option>
+      <option value="Modalpartikeln">Modalpartikeln</option>
+      <option value="Konnektoren und Satzverbindungen">Konnektoren & Satzverbindungen</option>
+      <option value="Genitiv und Nominalisierung">Genitiv & Nominalisierung</option>
+      <option value="Indirekte Rede">Indirekte Rede</option>
+      <option value="gemischte C2-Grammatik">Gemischte C2-Aufgaben</option>
+    </select>
+    <button class="btn btn-primary mt12" onclick="generateGrammatik()">🎯 Übung starten</button>
+  </div>
+  <div id="gram-quiz-area"></div>
+  <div class="card" id="gram-explain-card" style="display:none">
+    <div class="card-title">📖 Grammatik erklären lassen</div>
+    <input type="text" id="gram-explain-input" placeholder="Was soll erklärt werden?">
+    <button class="btn btn-gold mt12" onclick="explainGrammatik()">Erklärung generieren</button>
+    <div class="response-box" id="gram-explanation"></div>
+  </div>
+</div>
+
+<!-- ═══════════ WORTSCHATZ ═══════════ -->
+<div class="panel" id="panel-wortschatz">
+  <div class="card">
+    <div class="card-title">📚 Wortschatz C2</div>
+    <label>Bereich</label>
+    <select id="wort-type">
+      <option value="akademischer Wortschatz">Akademischer Wortschatz</option>
+      <option value="Idiome und Redewendungen">Idiome & Redewendungen</option>
+      <option value="Fachvokabular Gesellschaft/Politik">Fachvokabular Gesellschaft/Politik</option>
+      <option value="Wissenschaft und Technik">Wissenschaft & Technik</option>
+      <option value="Literatur und Kultur">Literatur & Kultur</option>
+      <option value="Kollokationen (häufige Wortverbindungen)">Kollokationen</option>
+    </select>
+    <div class="mt8">
+      <label>Anzahl Wörter</label>
+      <select id="wort-count">
+        <option value="5">5 Wörter</option>
+        <option value="8" selected>8 Wörter</option>
+        <option value="12">12 Wörter</option>
+      </select>
+    </div>
+    <button class="btn btn-primary mt12" onclick="generateWortschatz()">📋 Vokabeln generieren</button>
+  </div>
+  <div id="wort-cards-area"></div>
+  <div class="card">
+    <div class="card-title">🔍 Wort / Ausdruck nachschlagen</div>
+    <input type="text" id="wort-lookup" placeholder="Deutsches Wort oder Ausdruck…">
+    <button class="btn btn-gold mt12" onclick="lookupWord()">Erklären + Beispiele</button>
+    <div class="response-box" id="wort-lookup-result"></div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────
+let apiKey = localStorage.getItem('github_models_key') || '';
+let currentModel = localStorage.getItem('selected_model') || 'llama';
+let gramQuestions = [], gramCurrent = 0, gramScore = 0;
+
+// GitHub Models – Azure Inference endpoint
+const ENDPOINT = 'https://models.inference.ai.azure.com/chat/completions';
+const MODELS = {
+  llama:    'Llama-3-3-70B-Instruct',
+  deepseek: 'DeepSeek-R1'
+};
+
+// ── INIT ───────────────────────────────────────────────
+(function init() {
+  if (apiKey) {
+    document.getElementById('apiKeyInput').value = apiKey;
+    document.getElementById('apiStatus').textContent = '✓ API-Key geladen';
+    document.getElementById('apiStatus').className = 'api-status ok';
+  }
+  applyModelUI();
+})();
+
+function selectModel(m) {
+  currentModel = m;
+  localStorage.setItem('selected_model', m);
+  applyModelUI();
+}
+
+function applyModelUI() {
+  document.getElementById('btn-llama').className =
+    'model-btn' + (currentModel === 'llama' ? ' active-llama' : '');
+  document.getElementById('btn-deepseek').className =
+    'model-btn' + (currentModel === 'deepseek' ? ' active-deepseek' : '');
+}
+
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) return;
+  apiKey = val;
+  localStorage.setItem('github_models_key', val);
+  document.getElementById('apiStatus').textContent = '✓ API-Key gespeichert';
+  document.getElementById('apiStatus').className = 'api-status ok';
+}
+
+// ── NAVIGATION ─────────────────────────────────────────
+function switchTab(id, e) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  if (e && e.currentTarget) e.currentTarget.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+// ── GITHUB MODELS API ──────────────────────────────────
+async function callAI(prompt) {
+  if (!apiKey) throw new Error('Bitte zuerst einen GitHub Models API-Key eingeben und speichern.');
+
+  const resp = await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + apiKey
+    },
+    body: JSON.stringify({
+      model: MODELS[currentModel],
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+      max_tokens: 2048
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${resp.status} – Bitte API-Key und Modellzugang prüfen.`);
+  }
+
+  const data = await resp.json();
+  // DeepSeek-R1 wraps reasoning in <think>…</think> — strip it
+  let text = data.choices?.[0]?.message?.content || '(Keine Antwort erhalten)';
+  text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  return text;
+}
+
+async function callAIJSON(prompt) {
+  const raw = await callAI(
+    prompt + '\n\nAntworte NUR mit einem validen JSON-Array. Keine Erklärungen, keine Markdown-Backticks.'
+  );
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const match = cleaned.match(/\[[\s\S]*\]/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error('Die KI hat kein gültiges JSON zurückgegeben. Bitte nochmals versuchen.');
+  }
+}
+
+// ── HELPERS ────────────────────────────────────────────
+function dots() {
+  return '<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+}
+function loading(el) {
+  el.innerHTML = dots();
+  el.classList.add('visible');
+  el.classList.remove('error');
+}
+function showResult(el, text, isError = false) {
+  el.textContent = text;
+  el.classList.add('visible');
+  el.classList.toggle('error', isError);
+}
+
+// ── LESEN ──────────────────────────────────────────────
+async function generateLesetext() {
+  const type = document.getElementById('lesen-type').value;
+  const topic = document.getElementById('lesen-topic').value || 'ein aktuelles gesellschaftliches Thema';
+  const area = document.getElementById('lesen-result');
+  area.innerHTML = '<div class="card">' + dots() + '</div>';
+  try {
+    const text = await callAI(`Du bist Prüfer für das TELC Deutsch C2 Examen. Erstelle:
+
+1. Einen authentischen ${type} (ca. 400–500 Wörter) auf C2-Niveau zum Thema: ${topic}.
+   Nutze komplexe Syntax, gehobenes Vokabular, Fachbegriffe.
+
+2. 5 Verständnisfragen (verschiedene Formate: Richtig/Falsch, Inferenz, Lückentext, Multiple Choice).
+
+Format:
+--- TEXT ---
+[Text hier]
+
+--- AUFGABEN ---
+[Aufgaben nummeriert]`);
+    area.innerHTML = `<div class="card"><div class="card-title">📄 ${type}</div><div style="font-size:14px;line-height:1.8;white-space:pre-wrap">${text}</div></div>`;
+    document.getElementById('lesen-answer-card').style.display = 'block';
+  } catch(e) {
+    area.innerHTML = `<div class="response-box error visible">${e.message}</div>`;
+  }
+}
+
+async function correctLesen() {
+  const answers = document.getElementById('lesen-answers').value.trim();
+  if (!answers) return;
+  const box = document.getElementById('lesen-correction');
+  loading(box);
+  try {
+    const text = await callAI(`Bewerte folgende Antworten zu einem deutschen C2-Leseverständnistext.
+Gib für jede Antwort: ✓ Korrekt / ✗ Falsch + kurze Erklärung.
+Abschließend: Gesamtnote (nicht bestanden / ausreichend / gut / sehr gut) + 1–2 Tipps.
+
+Antworten: ${answers}`);
+    showResult(box, text);
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+// ── HÖREN ──────────────────────────────────────────────
+async function generateHoertext() {
+  const type = document.getElementById('hoer-type').value;
+  const topic = document.getElementById('hoer-topic').value || 'Gesellschaft und Wandel';
+  const area = document.getElementById('hoer-result');
+  area.innerHTML = '<div class="card">' + dots() + '</div>';
+  try {
+    const text = await callAI(`Erstelle ein realistisches Transkript einer deutschen Höraufnahme (${type}) auf C2-Niveau.
+Thema: ${topic}
+Länge: ca. 350–400 Wörter. Natürliche gesprochene Sprache, Füllwörter wo passend, komplexe Argumentation.
+
+Danach: 4–5 Hörverstehensaufgaben (verschiedene Typen).
+
+Format:
+--- TRANSKRIPT ---
+[Transkript]
+
+--- AUFGABEN ---
+[Aufgaben]`);
+    area.innerHTML = `<div class="card"><div class="card-title">🎙️ ${type}</div><div style="font-size:14px;line-height:1.8;white-space:pre-wrap">${text}</div></div>`;
+    document.getElementById('hoer-answer-card').style.display = 'block';
+  } catch(e) {
+    area.innerHTML = `<div class="response-box error visible">${e.message}</div>`;
+  }
+}
+
+async function correctHoeren() {
+  const answers = document.getElementById('hoer-answers').value.trim();
+  if (!answers) return;
+  const box = document.getElementById('hoer-correction');
+  loading(box);
+  try {
+    const text = await callAI(`Bewerte diese Antworten zu einem deutschen C2-Hörverständnistext. Klares Feedback pro Antwort + Gesamteinschätzung: ${answers}`);
+    showResult(box, text);
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+// ── SCHREIBEN ──────────────────────────────────────────
+async function generateSchreibaufgabe() {
+  const type = document.getElementById('schreib-type').value;
+  const topic = document.getElementById('schreib-topic').value || '';
+  const box = document.getElementById('schreib-aufgabe');
+  loading(box);
+  try {
+    const text = await callAI(`Erstelle eine realistische TELC C2 Schreibaufgabe (${type}).
+${topic ? 'Thema: ' + topic : ''}
+Inkl.: Aufgabenstellung, Umfang (ca. 300–400 Wörter), Zeitvorgabe (60 Min.), Bewertungskriterien.
+Präzise wie in einer echten Prüfung.`);
+    showResult(box, text);
+    document.getElementById('schreib-task').value = text;
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+async function correctSchreiben() {
+  const task = document.getElementById('schreib-task').value.trim();
+  const userText = document.getElementById('schreib-text').value.trim();
+  if (!userText) return;
+  const box = document.getElementById('schreib-correction');
+  loading(box);
+  try {
+    const feedback = await callAI(`Du bist TELC C2 Prüfer. Bewerte folgenden deutschen Text:
+
+${task ? 'AUFGABE: ' + task + '\n\n' : ''}TEXT:
+${userText}
+
+Bewertung (je 0–5 Punkte):
+1. Inhalt & Aufgabenerfüllung
+2. Textaufbau & Kohärenz
+3. Wortschatz (C2-Niveau?)
+4. Grammatik & Sprachrichtigkeit
+5. Stil & Register
+
+Zeige: konkrete Fehler (✗ → ✓), 3 Stärken, 3 Verbesserungsempfehlungen, Gesamturteil (bestanden / nicht bestanden).`);
+    showResult(box, feedback);
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+// ── SPRECHEN ───────────────────────────────────────────
+async function generateSprechaufgabe() {
+  const type = document.getElementById('sprech-type').value;
+  const topic = document.getElementById('sprech-topic').value || '';
+  const topicBox = document.getElementById('sprech-topic-box');
+  const topicText = document.getElementById('sprech-topic-text');
+  topicText.textContent = '…wird geladen…';
+  topicBox.style.display = 'block';
+  try {
+    const text = await callAI(`Erstelle eine TELC C2 mündliche Prüfungsaufgabe: ${type}
+${topic ? 'Thema: ' + topic : ''}
+
+Format:
+- Thema / These (1–2 Sätze, anspruchsvoll)
+- 4–5 Leitfragen
+- Hinweise (Zeitvorgabe, Erwartungen)
+- 3 nützliche Redewendungen / Konnektoren
+
+Sprache: Deutsch, C2-Niveau.`);
+    topicText.textContent = text;
+    document.getElementById('sprech-feedback-card').style.display = 'block';
+  } catch(e) {
+    topicText.textContent = 'Fehler: ' + e.message;
+  }
+}
+
+async function feedbackSprechen() {
+  const text = document.getElementById('sprech-text').value.trim();
+  if (!text) return;
+  const box = document.getElementById('sprech-feedback');
+  loading(box);
+  try {
+    const feedback = await callAI(`Analysiere als TELC C2 Mündlichkeitsprüfer:
+
+Text: ${text}
+
+Bewerte: 1. Argumentation & Inhalt  2. Sprachliche Qualität (C2?)  3. Struktur
+
+Gib: 3 konkrete Verbesserungen auf C2-Niveau, Gesamteinschätzung (C2-tauglich: ja/nein + Begründung).`);
+    showResult(box, feedback);
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+// ── GRAMMATIK ──────────────────────────────────────────
+async function generateGrammatik() {
+  const type = document.getElementById('gram-type').value;
+  const area = document.getElementById('gram-quiz-area');
+  area.innerHTML = '<div class="card">' + dots() + '</div>';
+  try {
+    const data = await callAIJSON(`Erstelle 5 Multiple-Choice-Grammatikfragen auf C2-Niveau zum Thema: ${type}
+Jede Frage hat 4 Antwortmöglichkeiten, davon eine korrekt. Typische C2-Fehlerquellen.
+
+Antworte NUR mit diesem JSON-Array:
+[{"question":"Ergänze: ___","options":["A","B","C","D"],"correct":0,"explanation":"Erklärung"}]`);
+    gramQuestions = data;
+    gramCurrent = 0;
+    gramScore = 0;
+    renderGramQuestion(area);
+    document.getElementById('gram-explain-card').style.display = 'block';
+  } catch(e) {
+    area.innerHTML = `<div class="response-box error visible">${e.message}</div>`;
+  }
+}
+
+function renderGramQuestion(area) {
+  if (gramCurrent >= gramQuestions.length) {
+    const pct = Math.round((gramScore / gramQuestions.length) * 100);
+    area.innerHTML = `<div class="card">
+      <div class="card-title">🏁 Ergebnis</div>
+      <div style="font-size:32px;font-family:'Playfair Display',serif;text-align:center;padding:10px 0">${gramScore}/${gramQuestions.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="score-row" style="justify-content:center;margin-top:12px">
+        <span class="score-chip ${pct>=60?'pass':'fail'}">${pct}% – ${pct>=80?'Sehr gut':pct>=60?'Bestanden':'Nicht bestanden'}</span>
+      </div>
+      <button class="btn btn-primary mt12" onclick="generateGrammatik()">Neue Übung</button>
+    </div>`;
+    return;
+  }
+  const q = gramQuestions[gramCurrent];
+  const progress = Math.round((gramCurrent / gramQuestions.length) * 100);
+  area.innerHTML = `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:12px;color:var(--muted)">Frage ${gramCurrent+1} von ${gramQuestions.length}</span>
+      <span style="font-size:12px;color:var(--muted)">✓ ${gramScore} Punkte</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+    <p style="font-size:15px;line-height:1.6;margin:14px 0;font-family:'Playfair Display',serif">${q.question}</p>
+    <div class="gram-options">
+      ${q.options.map((opt,i) => `<button class="gram-btn" onclick="answerGram(${i})">${opt}</button>`).join('')}
+    </div>
+    <div id="gram-expl" style="display:none" class="hint mt12"></div>
+  </div>`;
+}
+
+function answerGram(chosen) {
+  const q = gramQuestions[gramCurrent];
+  document.querySelectorAll('.gram-btn').forEach((b,i) => {
+    b.onclick = null;
+    if (i === q.correct) b.classList.add('correct');
+    else if (i === chosen && chosen !== q.correct) b.classList.add('wrong');
+  });
+  if (chosen === q.correct) gramScore++;
+  const expl = document.getElementById('gram-expl');
+  expl.textContent = q.explanation;
+  expl.style.display = 'block';
+  setTimeout(() => { gramCurrent++; renderGramQuestion(document.getElementById('gram-quiz-area')); }, 1800);
+}
+
+async function explainGrammatik() {
+  const term = document.getElementById('gram-explain-input').value.trim();
+  if (!term) return;
+  const box = document.getElementById('gram-explanation');
+  loading(box);
+  try {
+    const text = await callAI(`Erkläre das deutsche Grammatikthema für C1/C2: ${term}
+Inkl.: Bildungsregel, häufige Fehler, 3 Beispielsätze (C2-Niveau), Prüfungstipps.`);
+    showResult(box, text);
+  } catch(e) { showResult(box, e.message, true); }
+}
+
+// ── WORTSCHATZ ─────────────────────────────────────────
+async function generateWortschatz() {
+  const type = document.getElementById('wort-type').value;
+  const count = document.getElementById('wort-count').value;
+  const area = document.getElementById('wort-cards-area');
+  area.innerHTML = '<div class="card">' + dots() + '</div>';
+  try {
+    const data = await callAIJSON(`Erstelle ${count} deutsche C2-Vokabeln zum Bereich: ${type}
+
+Antworte NUR mit diesem JSON-Array:
+[{"word":"Wort","type":"Substantiv","level_hint":"Kontext","example":"Beispielsatz C2","explanation":"Bedeutung auf Deutsch"}]`);
+    area.innerHTML = data.map((item,i) => `
+      <div class="wort-card" id="wc-${i}">
+        <div class="wort-hint">${item.type} · ${item.level_hint}</div>
+        <div class="wort-de">${item.word}</div>
+        <button class="btn btn-gold" style="width:auto;padding:8px 20px;font-size:13px" onclick="toggleWort(${i})">Erklärung anzeigen</button>
+        <div class="wort-answer" id="wa-${i}">
+          <div class="wort-context"><strong>Erklärung:</strong> ${item.explanation}<br><br><em>"${item.example}"</em></div>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    area.innerHTML = `<div class="response-box error visible">${e.message}</div>`;
+  }
+}
+
+function toggleWort(i) {
+  const el = document.getElementById('wa-' + i);
+  el.classList.toggle('show');
+  document.querySelector(`#wc-${i} .btn-gold`).textContent =
+    el.classList.contains('show') ? 'Ausblenden' : 'Erklärung anzeigen';
+}
+
+async function lookupWord() {
+  const word = document.getElementById('wort-lookup').value.trim();
+  if (!word) return;
+  const box = document.getElementById('wort-lookup-result');
+  loading(box);
+  try {
+    const text = await callAI(`Erkläre das deutsche Wort / den Ausdruck "${word}" für einen C2-Lernenden:
+- Bedeutung (auf Deutsch)
+- Wortart, Genus (falls Substantiv), wichtige Formen
+- Register / Verwendungskontext
+- 3 Beispielsätze auf C2-Niveau
+- Synonyme und Antonyme
+- Häufige Kollokationen`);
+    showResult(box, text);
+  } catch(e) { showResult(box, e.message, true); }
+}
+</script>
+</body>
+</html>
